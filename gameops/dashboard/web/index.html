@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GameOps Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a trading desk's morning sheet for three game economies
+   IDEA a Swiss departures board: each game is a line, each item a stop with its time and price
+   PICTURE small-multiple price charts (buy vs sell) under a worth-it verdict strip per game
+   COLOUR white, black ink, signal red for the title rule, one grey; series blue/orange; status colours only with icon + label
+   TYPE Archivo wide 800 display + Archivo text
+   LAYOUT title + finding left, filters right; verdict strip; opportunities and charts in two columns; stacks below 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#efefef);--mute:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#dedede,#2c2c2c);--panel:light-dark(#f4f4f3,#171717);--red:#e4002b;--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--good:light-dark(#007a14,#0aac23);--warn:light-dark(#9a6a00,#fbb315);--crit:light-dark(#c62f30,#eb6263);--info:light-dark(#1b64be,#6aabf1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{border-top:8px solid var(--red);padding-bottom:12px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px);font-weight:800;font-stretch:112%;line-height:1.05;letter-spacing:-.02em;margin:0}
+h2{font-size:20px;font-weight:800;font-stretch:110%;margin:0 0 10px;letter-spacing:-.01em}
+.finding{font-size:clamp(18px,2.2vw,22px);margin:10px 0 0;max-width:46em;text-wrap:balance}
+.meta{color:var(--mute);font-size:14px;margin-top:6px}
+.demo{display:inline-block;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;padding:2px 8px;margin-right:8px;border-radius:3px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;background:none;color:var(--ink);border:0;border-right:1px solid var(--line);padding:0 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+button:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+.verdicts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0;border-top:3px solid var(--ink);border-bottom:1px solid var(--line)}
+.vc{padding:14px 18px 16px 0;border-right:1px solid var(--line);margin-right:18px}
+.vc:last-child{border-right:0}
+.vc .g{font-weight:800;font-stretch:110%;font-size:18px}
+.vc .v{font-size:clamp(28px,3.6vw,40px);font-weight:800;font-stretch:115%;line-height:1.05;margin:4px 0 8px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px;margin-bottom:8px}
+.figs b{display:block;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--mute)}
+.vc ul{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line);margin-bottom:6px}
+.tabs button{font:inherit;font-size:14px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:0 12px;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid var(--ink);padding:6px 8px 6px 0}
+td{border-bottom:1px solid var(--line);padding:7px 8px 7px 0;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.mk{color:var(--mute);font-size:13px;white-space:nowrap}
+.up{color:var(--good)}.dn{color:var(--crit)}
+.empty{color:var(--mute);font-size:14px;padding:14px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-bottom:10px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 22px}
+.card{border-top:1px solid var(--ink);padding-top:8px}
+.card .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card .nm{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .px{font-size:20px;font-weight:800;font-stretch:108%;white-space:nowrap;font-variant-numeric:tabular-nums}
+.card .sub{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.fig{position:relative;height:130px;margin-top:4px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:12px Archivo,system-ui,sans-serif;fill:var(--mute)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:4px 8px;border-radius:4px;white-space:nowrap;transform:translate(-50%,-110%);top:0;display:none;z-index:2}
+.alerts li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--line);list-style:none}
+.alerts ul{margin:0;padding:0}
+.sev{font-size:13px;font-weight:700;white-space:nowrap}
+.sev svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.alerts .t{font-weight:600}
+.alerts .m{grid-column:2/4;color:var(--mute);font-size:14px;white-space:pre-line}
+.alerts time{color:var(--mute);font-size:13px;white-space:nowrap}
+.bal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+@media(max-width:700px){.bal{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(28px,4vw,40px);font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums}
+details{margin-top:8px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:600px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.vc{border-right:0;margin-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>GameOps</h1>
+      <p class="finding" id="finding">Loading market data…</p>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="ctrl">
+      <div class="seg" id="mkt" role="group" aria-label="Game"></div>
+      <div class="seg" id="rng" role="group" aria-label="Time range">
+        <button data-d="1" aria-pressed="false">24h</button><button data-d="7" aria-pressed="true">7d</button><button data-d="30" aria-pressed="false">30d</button>
+      </div>
+    </div>
+  </div>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap">
+  <h2>Is it worth pursuing?</h2>
+  <div class="verdicts" id="verdicts"></div>
+  <p class="meta">Verdicts weigh the last 7 days: opportunities over your thresholds, best live margins, market depth, and the game token's trend. A pointer for where to look harder, not financial advice.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div>
+    <h2>Opportunities</h2>
+    <div class="tabs" role="tablist" id="otabs"></div>
+    <div class="scroll" id="opp"></div>
+    <h2 style="margin-top:28px">Alerts</h2>
+    <div class="alerts" id="alerts"></div>
+  </div>
+  <div>
+    <h2>Prices</h2>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Buy: lowest ask</span><span><i style="background:var(--s2)"></i>Sell: best bid</span><span>USD where a rate is known</span></div>
+    <div class="grid" id="charts"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Wallets (read-only)</h2>
+  <div class="bal" id="wallets"></div>
+  <details><summary>All tracked items as a table</summary><div class="scroll" id="table"></div></details>
+  <details><summary>Data health</summary><div class="scroll" id="health"></div></details>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">GameOps reads public market data only. It never holds keys or acts in any game.</div></footer>
+
+<script id="embedded-data" type="application/json">null</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const embedded = JSON.parse($('embedded-data').textContent || 'null');
+let DATA = embedded, days = 7, market = 'all', otab = 'spreads';
+try { days = +localStorage.getItem('go.days') || 7; market = localStorage.getItem('go.mkt') || 'all'; } catch (e) {}
+
+const fmt = (v, cur) => {
+  if (v == null || isNaN(v)) return '—';
+  const a = Math.abs(v);
+  const s = a >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 0})
+          : a >= 1 ? v.toLocaleString(undefined, {maximumFractionDigits: 2})
+          : a === 0 ? '0' : v.toFixed(Math.max(2, -Math.floor(Math.log10(a)) + 2)).replace(/\.?0+$/, '');
+  return cur === 'USD' ? '$' + s : cur ? s + ' ' + cur : s;
+};
+const pct = v => v == null ? '—' : `<span class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%</span>`;
+const when = ts => { const d = new Date(ts * 1000); return d.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}); };
+const ux = x => x.price_usd != null && (x.currency === 'USD' || Math.abs(x.price_usd) >= 0.01);
+const label = m => (DATA.markets.find(x => x.name === m) || {}).label || m;
+const inMkt = x => market === 'all' || x.market === market;
+const ICON = {
+  critical: '<svg viewBox="0 0 16 16"><path d="M8 1 15 14H1z" fill="var(--crit)"/><path d="M8 6v4M8 12v.5" stroke="var(--bg)" stroke-width="1.8"/></svg>',
+  warning: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="var(--warn)"/><path d="M8 4v5M8 11v.5" stroke="#111" stroke-width="1.8"/></svg>',
+  info: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="var(--info)"/><path d="M8 7v5M8 4.5v.5" stroke="var(--bg)" stroke-width="1.8"/></svg>'
+};
+const SEV = {critical: 'Critical', warning: 'Warning', info: 'Opportunity'};
+
+function renderControls() {
+  const ms = [{name: 'all', label: 'All games'}, ...DATA.markets.filter(m => m.name !== 'chain_fees')];
+  if (!ms.some(m => m.name === market)) market = 'all';
+  $('mkt').innerHTML = ms.map(m => `<button data-m="${esc(m.name)}" aria-pressed="${m.name === market}">${esc(m.label)}</button>`).join('');
+  for (const b of $('rng').children) b.setAttribute('aria-pressed', +b.dataset.d === days);
+}
+
+function renderHeader() {
+  const cards = DATA.scorecards || [];
+  const best = [...cards].sort((a, b) => b.score - a.score || b.opportunities_7d - a.opportunities_7d)[0];
+  let f = 'No market data yet. Run a collection to start.';
+  if (best) {
+    const others = cards.filter(c => c !== best).map(c => `${label(c.market)} ${c.verdict.toLowerCase()}`).join(', ');
+    f = `${label(best.market)} shows the most opportunity this week: ${best.opportunities_7d} signals over your thresholds` + (others ? `. ${others}.` : '.');
+  }
+  $('finding').textContent = f;
+  const n = DATA.items.filter(i => i.category !== 'fee').length;
+  $('meta').innerHTML = (DATA.demo ? '<span class="demo">Simulated demo data</span>' : '') +
+    `${n} items tracked · updated ${esc(when(DATA.generated))}`;
+}
+
+function renderVerdicts() {
+  const cards = (DATA.scorecards || []).filter(inMkt);
+  $('verdicts').innerHTML = cards.length ? cards.map(c => `<div class="vc">
+    <div class="g">${esc(label(c.market))}</div>
+    <div class="v">${esc(c.verdict)}</div>
+    <div class="figs">
+      <div><b>${c.opportunities_7d}</b><span>signals, 7d</span></div>
+      <div><b>${c.best_spread == null ? '—' : c.best_spread.toFixed(0) + '%'}</b><span>best spread</span></div>
+      <div><b>${c.best_craft == null ? '—' : c.best_craft.toFixed(0) + '%'}</b><span>best craft</span></div>
+      <div><b>${c.avg_volume == null ? '—' : Math.round(c.avg_volume)}</b><span>avg depth</span></div>
+      <div><b>${c.token_chg_7d == null ? '—' : pct(c.token_chg_7d)}</b><span>token, 7d</span></div>
+      <div><b>${c.uptime == null ? '—' : Math.round(c.uptime * 100) + '%'}</b><span>data uptime</span></div>
+    </div>
+    <ul>${c.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`).join('')
+    : '<div class="empty">No games with data yet.</div>';
+}
+
+const OTABS = {
+  spreads: {t: 'Spreads', cols: ['Item', 'Buy', 'Sell', 'Margin'], row: x => [x.name, fmt(x.buy, x.currency), fmt(x.sell, x.currency), pct(x.margin_pct)]},
+  crafts: {t: 'Crafts', cols: ['Recipe', 'Cost', 'Output', 'Margin'], row: x => [x.name + (x.missing.length ? ` <span class="mk">missing ${esc(x.missing.join(', '))}</span>` : ''), fmt(x.cost, x.unit === 'USD' ? 'USD' : ''), fmt(x.revenue, x.unit === 'USD' ? 'USD' : ''), pct(x.margin_pct)], raw: true},
+  dips: {t: 'Below median', cols: ['Item', 'Now', '7d median', 'Below'], row: x => [x.name, fmt(ux(x) ? x.price_usd : x.price, ux(x) ? 'USD' : x.currency), fmt(ux(x) || x.price_usd == null ? x.median_7d : x.median_7d * x.price / x.price_usd, ux(x) ? 'USD' : x.currency), x.below_pct.toFixed(1) + '%']},
+  gainers: {t: 'Gainers', cols: ['Item', 'Price', '24h', '7d'], row: x => [x.name, fmt(ux(x) ? x.price_usd : x.price, ux(x) ? 'USD' : x.currency), pct(x.chg_24h), pct(x.chg_7d)]},
+  losers: {t: 'Losers', cols: ['Item', 'Price', '24h', '7d'], row: x => [x.name, fmt(ux(x) ? x.price_usd : x.price, ux(x) ? 'USD' : x.currency), pct(x.chg_24h), pct(x.chg_7d)]},
+  arbitrage: {t: 'Arbitrage', cols: ['Item', 'Buy on', 'Sell on', 'Margin'], row: x => [x.name, `${esc(label(x.buy_market))} ${fmt(x.buy_usd, 'USD')}`, `${esc(label(x.sell_market))} ${fmt(x.sell_usd, 'USD')}`, pct(x.margin_pct)], raw: true}
+};
+
+function oppRows(k) {
+  const s = DATA.scan, mv = (s.movers || []).filter(x => x.chg_24h != null && inMkt(x));
+  if (k === 'gainers') return mv.filter(x => x.chg_24h > 0).slice(0, 10);
+  if (k === 'losers') return mv.filter(x => x.chg_24h < 0).reverse().slice(0, 10);
+  if (k === 'arbitrage') return (s.arbitrage || []).filter(x => market === 'all' || x.buy_market === market || x.sell_market === market);
+  if (k === 'dips') return (s.dips || []).filter(x => inMkt(x) && x.below_pct > 0).slice(0, 10);
+  return (s[k] || []).filter(inMkt).slice(0, 10);
+}
+
+function renderOpp() {
+  $('otabs').innerHTML = Object.entries(OTABS).map(([k, o]) => `<button role="tab" data-k="${k}" aria-selected="${k === otab}">${o.t}</button>`).join('');
+  const o = OTABS[otab], rows = oppRows(otab);
+  if (!rows.length) { $('opp').innerHTML = `<div class="empty">Nothing here for this view yet.${otab === 'crafts' ? ' Add recipes to config.toml.' : otab === 'arbitrage' ? ' Link the same asset across two markets in config.toml.' : ''}</div>`; return; }
+  $('opp').innerHTML = `<table><thead><tr>${o.cols.map((c, i) => `<th class="${i ? 'n' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(x => { const r = o.row(x); return `<tr>${r.map((c, i) => `<td class="${i ? 'n' : ''}">${i === 0 && !o.raw ? esc(c) + (x.market && market === 'all' ? ` <span class="mk">${esc(label(x.market))}</span>` : '') : i === 0 ? c : c}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`;
+}
+
+function renderAlerts() {
+  const since = DATA.generated - days * 86400;
+  const al = DATA.alerts.filter(a => a.ts >= since && inMkt(a)).slice(0, 25);
+  $('alerts').innerHTML = al.length ? `<ul>${al.map(a => `<li>
+    <span class="sev">${ICON[a.severity] || ''}${SEV[a.severity] || esc(a.severity)}</span>
+    <span class="t">${esc(a.title)} <span class="mk">${esc(label(a.market))}</span></span>
+    <time>${esc(when(a.ts))}</time>
+    <span class="m">${esc(a.message)}</span></li>`).join('')}</ul>` : '<div class="empty">No alerts in this range.</div>';
+}
+
+const charts = [];
+function renderCharts() {
+  const since = DATA.generated - days * 86400;
+  const items = DATA.items.filter(i => inMkt(i) && i.series.length > 1)
+    .sort((a, b) => (a.category === 'token') - (b.category === 'token') || a.market.localeCompare(b.market) || a.name.localeCompare(b.name));
+  charts.length = 0;
+  $('charts').innerHTML = items.map((it, i) => {
+    const s = it.series.filter(p => p[0] >= since), first = s[0], last = s[s.length - 1];
+    const ch = first && first[1] && last[1] ? (last[1] - first[1]) / first[1] * 100 : null;
+    charts.push({it, s});
+    const cur = it.usd ? 'USD' : it.currency;
+    return `<div class="card"><div class="h"><span class="nm" title="${esc(it.name)}">${esc(it.name)}</span><span class="px">${fmt(last ? last[1] ?? last[2] : null, cur)}</span></div>
+      <div class="sub"><span>${esc(label(it.market))}${it.usd || it.currency === 'USD' ? '' : ' · ' + esc(it.currency)}</span><span>${pct(ch)} ${days === 1 ? '24h' : days + 'd'}</span></div>
+      <div class="fig" data-i="${i}"><svg aria-label="${esc(it.name)} price chart"></svg><div class="tip"></div></div></div>`;
+  }).join('') || '<div class="empty">No price history in this range yet.</div>';
+  for (const f of document.querySelectorAll('#charts .fig')) chartObs.observe(f);
+}
+
+function draw(f) {
+  const {it, s} = charts[+f.dataset.i] || {};
+  const svg = f.querySelector('svg');
+  if (!s || s.length < 2) { svg.innerHTML = ''; return; }
+  const W = f.clientWidth, H = f.clientHeight, L = 2, R = 2, T = 6, B = 18;
+  const vals = s.flatMap(p => [p[1], p[2]]).filter(v => v != null);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (lo === hi) { lo *= 0.95; hi *= 1.05; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const t0 = s[0][0], t1 = s[s.length - 1][0];
+  const x = t => L + (t - t0) / (t1 - t0 || 1) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const path = k => { let d = '', pen = false; for (const p of s) { if (p[k] == null) { pen = false; continue; } d += (pen ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[k]).toFixed(1); pen = true; } return d; };
+  const cur = it.usd ? 'USD' : it.currency;
+  svg.innerHTML = `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/>
+    <text x="${L}" y="${H - 4}">${esc(when(t0).split(',')[0])}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${esc(when(t1).split(',')[0])}</text>
+    <path d="${path(2)}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="${path(1)}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
+    <line class="xh" y1="${T}" y2="${H - B}" stroke="var(--mute)" stroke-dasharray="2 3" visibility="hidden"/>
+    <circle class="d1" r="4" fill="var(--s1)" stroke="var(--bg)" stroke-width="2" visibility="hidden"/>
+    <circle class="d2" r="4" fill="var(--s2)" stroke="var(--bg)" stroke-width="2" visibility="hidden"/>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+  const tip = f.querySelector('.tip'), xh = svg.querySelector('.xh'), d1 = svg.querySelector('.d1'), d2 = svg.querySelector('.d2');
+  const move = e => {
+    const r = svg.getBoundingClientRect(), cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+    const t = t0 + (cx - L) / (W - L - R) * (t1 - t0);
+    let p = s[0]; for (const q of s) if (Math.abs(q[0] - t) < Math.abs(p[0] - t)) p = q;
+    const px = x(p[0]);
+    xh.setAttribute('x1', px); xh.setAttribute('x2', px); xh.setAttribute('visibility', 'visible');
+    for (const [c, k] of [[d1, 1], [d2, 2]]) { if (p[k] == null) c.setAttribute('visibility', 'hidden'); else { c.setAttribute('cx', px); c.setAttribute('cy', y(p[k])); c.setAttribute('visibility', 'visible'); } }
+    tip.style.display = 'block'; tip.style.left = Math.min(Math.max(px, 70), W - 70) + 'px';
+    tip.textContent = `${when(p[0])} · buy ${fmt(p[1], cur)}${p[2] != null ? ' · sell ' + fmt(p[2], cur) : ''}`;
+  };
+  const leave = () => { tip.style.display = 'none'; for (const c of [xh, d1, d2]) c.setAttribute('visibility', 'hidden'); };
+  svg.onmousemove = move; svg.ontouchmove = move; svg.onmouseleave = leave; svg.ontouchend = leave;
+}
+const chartObs = new ResizeObserver(es => { for (const e of es) draw(e.target); });
+
+function renderWallets() {
+  const w = DATA.wallets || {latest: [], totals: []};
+  const latest = w.latest || [];
+  if (!latest.length) { $('wallets').innerHTML = '<div class="empty">No wallets configured. Add public addresses under [[wallets]] in config.toml.</div>'; return; }
+  const total = latest.reduce((a, b) => a + (b.usd_value || 0), 0);
+  const tot = (w.totals || []).filter(p => p[0] >= DATA.generated - days * 86400);
+  const ch = tot.length > 1 && tot[0][1] ? (tot[tot.length - 1][1] - tot[0][1]) / tot[0][1] * 100 : null;
+  $('wallets').innerHTML = `<div><div class="big">${fmt(total, 'USD')}</div><div class="meta">${pct(ch)} over ${days === 1 ? '24 hours' : days + ' days'}, priced at current token rates</div></div>
+    <table><thead><tr><th>Wallet</th><th>Chain</th><th class="n">Amount</th><th class="n">USD</th></tr></thead><tbody>${
+    latest.map(b => `<tr><td>${esc(b.wallet)} <span class="mk">${esc(b.asset)}</span></td><td>${esc(b.chain)}</td><td class="n">${fmt(b.amount)}</td><td class="n">${fmt(b.usd_value, 'USD')}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function renderTable() {
+  const it = DATA.items.filter(inMkt);
+  $('table').innerHTML = `<table><thead><tr><th>Item</th><th>Game</th><th class="n">Buy</th><th class="n">Sell</th><th class="n">Volume</th><th class="n">Buy USD</th><th>Source</th></tr></thead><tbody>${
+    it.map(i => `<tr><td>${esc(i.name)}</td><td>${esc(label(i.market))}</td><td class="n">${fmt(i.buy, i.currency)}</td><td class="n">${fmt(i.sell, i.currency)}</td><td class="n">${fmt(i.volume)}</td><td class="n">${fmt(i.buy_usd, 'USD')}</td><td class="mk">${esc(i.source)}</td></tr>`).join('')}</tbody></table>`;
+  $('health').innerHTML = `<table><thead><tr><th>Plugin</th><th>Last run</th><th>Status</th><th class="n">Quotes</th></tr></thead><tbody>${
+    (DATA.runs || []).map(r => `<tr><td>${esc(label(r.plugin))}</td><td>${esc(when(r.ts))}</td><td>${r.ok ? 'OK' : 'Failed: ' + esc(r.error)}</td><td class="n">${r.n}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function render() {
+  if (!DATA) return;
+  renderControls(); renderHeader(); renderVerdicts(); renderOpp(); renderAlerts(); renderCharts(); renderWallets(); renderTable();
+}
+
+async function load() {
+  if (embedded) { render(); return; }
+  try {
+    const r = await fetch('/api/data?days=30', {cache: 'no-store'});
+    DATA = await r.json(); render();
+  } catch (e) { $('finding').textContent = 'Could not reach the GameOps server. Is "python -m gameops serve" running?'; }
+}
+
+$('mkt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; market = b.dataset.m; try { localStorage.setItem('go.mkt', market); } catch (x) {} render(); });
+$('rng').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; days = +b.dataset.d; try { localStorage.setItem('go.days', days); } catch (x) {} render(); });
+$('otabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; otab = b.dataset.k; renderOpp(); });
+load();
+if (!embedded) setInterval(load, 60000);
+}
+</script>
+</body>
+</html>
