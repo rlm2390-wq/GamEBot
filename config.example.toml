@@ -1,0 +1,114 @@
+# GameOps config. Copy to config.toml and edit.
+# Secrets can live here OR in environment variables (env wins):
+#   GAMEOPS_DISCORD_WEBHOOK, GAMEOPS_DISCORD_BOT_TOKEN, GAMEOPS_SMTP_PASSWORD,
+#   SKYMAVIS_API_KEY, COINGECKO_API_KEY, IMMUTABLE_API_KEY
+# Never put a wallet private key or seed phrase anywhere. GameOps never needs one.
+
+[core]
+database = "gameops.db"        # SQLite file next to this config (or a SQLAlchemy URL)
+interval_minutes = 15
+
+[discord]
+webhook_url = ""               # Server Settings → Integrations → Webhooks → New Webhook → Copy URL
+bot_token = ""                 # only for `python -m gameops bot` (chat commands)
+command_prefix = "!"
+min_severity = "warning"       # info | warning | critical
+max_per_run = 10
+
+[email]
+enabled = false
+smtp_host = "smtp.gmail.com"
+smtp_port = 587
+username = ""
+password = ""                  # Gmail: an App Password, not your real password
+from_addr = ""
+to_addrs = []
+min_severity = "critical"
+
+[alerts]
+move_pct = 20.0                # alert when price is up/down 20% vs 24h ago
+min_days_for_weekly = 3        # history needed before "new weekly high/low" fires
+jump_pct = 10.0                # sudden move since the previous poll
+zscore = 3.0
+cooldown_minutes = 360         # jump alerts
+trend_cooldown_minutes = 1440  # 24h moves and weekly highs/lows: once a day per asset
+
+[scanner]
+spread_min_pct = 15.0
+craft_min_pct = 10.0
+dip_pct = 15.0
+arbitrage_min_pct = 8.0
+default_fee_pct = 0.0          # marketplace fee used when a recipe/link doesn't set one
+min_usd_per_hour = 1.0         # below this, a craft loop is "not worth it" however big its % margin
+
+[keys]
+skymavis = ""                  # free: https://developers.roninchain.com/console/applications
+coingecko = ""                 # optional free demo key raises rate limits
+immutable = ""                 # optional
+
+# ---------------- Games (plugins) ----------------
+# Weekend 1: Gods Unchained. Prices come from Immutable zkEVM's public orderbook.
+[plugins.gods_unchained]
+enabled = true
+contract_address = "0x06d92B637dFCdF95a2FaBa04EF22b2a096029b69"   # GU cards on Immutable zkEVM (verify)
+cards = ["Demogorgon", "Atlas", "Lord of the Wilds"]               # watchlist: names to search
+matches_per_card = 5           # how many qualities/variants per name to keep
+scan_cheapest = 0              # also track the N cheapest listed cards (0 = off)
+tokens = { "gods-unchained" = "GODS", "immutable-x" = "IMX" }
+
+# Weekend 2+: Axie. Needs keys.skymavis for marketplace data; tokens work without it.
+[plugins.axie]
+enabled = true
+tokens = { "axie-infinity" = "AXS", "smooth-love-potion" = "SLP", "ronin" = "RON" }
+floors = [
+  { id = "all", name = "Axie floor (any)" },
+  # { id = "aquatic", name = "Aquatic floor", criteria = { classes = ["Aquatic"] } },   # criteria unverified
+]
+items = [
+  # { type = "Material", id = "<token id>", name = "..." },   # ERC-1155 ids from the Axie marketplace URL
+]
+
+# Week 3: Pixels. No public item API found, so items come from a CSV you fill (or a JSON URL you map).
+[plugins.pixels]
+enabled = true
+tokens = { "pixels" = "PIXEL", "ronin" = "RON" }
+manual_csv = "data/pixels_prices.csv"
+# coins_usd = 0.00000022       # default: 5M Coins = $1.10 (Pixels store, Nov 2026)
+# [[plugins.pixels.http_json]]
+# url = "https://example.invalid/items.json"
+# items_path = "data.items"
+# id = "itemId"
+# name = "name"
+# buy = "lowestPrice"
+# sell = "highestBid"
+# volume = "listings"
+# currency = "COINS"
+
+[plugins.chain_fees]
+enabled = true
+
+# ---------------- Wallet tracker (read-only, public addresses) ----------------
+# [[wallets]]
+# label = "main"
+# chain = "ronin"              # ronin | immutable_zkevm | ethereum
+# address = "ronin:..."        # public address only
+# tokens = [
+#   { symbol = "AXS", contract = "0x...", coingecko = "axie-infinity" },   # copy contract from app.roninchain.com
+# ]
+
+# ---------------- Crafting recipes (ROI calculator) ----------------
+# Item ids must match the ids the game plugin stores (see the dashboard table).
+# [[recipes]]
+# name = "Popberry Loaf"
+# market = "pixels"
+# minutes = 30
+# fee_pct = 2
+# inputs = [ { item = "popberry", qty = 4 }, { item = "wood", qty = 2 } ]
+# output = { item = "popberry_loaf", qty = 1 }
+
+# ---------------- Arbitrage links (same asset, two markets) ----------------
+# [[links]]
+# name = "Example"
+# a = { market = "pixels", item = "token:RON" }
+# b = { market = "axie", item = "token:RON" }
+# fee_pct = 1
