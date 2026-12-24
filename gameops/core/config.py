@@ -19,6 +19,8 @@ ENV_OVERRIDES = {
     ("keys", "skymavis"): "SKYMAVIS_API_KEY",
     ("keys", "coingecko"): "COINGECKO_API_KEY",
     ("keys", "immutable"): "IMMUTABLE_API_KEY",
+    ("keys", "blizzard_client_id"): "BLIZZARD_CLIENT_ID",
+    ("keys", "blizzard_client_secret"): "BLIZZARD_CLIENT_SECRET",
 }
 
 DEFAULTS: dict[str, Any] = {
@@ -44,7 +46,7 @@ DEFAULTS: dict[str, Any] = {
         "default_fee_pct": 0.0,
         "min_usd_per_hour": 1.0,    # a craft loop paying less than this per hour isn't "worth it"
     },
-    "keys": {"skymavis": "", "coingecko": "", "immutable": ""},
+    "keys": {"skymavis": "", "coingecko": "", "immutable": "", "blizzard_client_id": "", "blizzard_client_secret": ""},
     "plugins": {},
     "wallets": [],
     "recipes": [],

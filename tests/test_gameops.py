@@ -10,6 +10,7 @@ from gameops.core.db import DB
 from gameops.core.models import Quote
 from gameops.games.gods_unchained import GodsUnchained
 from gameops.games.pixels import Pixels
+from gameops.games.wow import WoW
 from gameops.notifications import discord_bot
 
 DAY = 86400
@@ -145,6 +146,26 @@ class TestLockstep(Base):
         self.assertNotIn("jump", {x.kind for x in out})
         self.assertIn("lockstep", {x.kind for x in out})
         self.assertTrue(all(x.severity == "info" for x in out if x.kind == "lockstep"))
+
+
+class TestWoW(unittest.TestCase):
+    def test_commodity_book(self):
+        auctions = [{"id": 1, "item": {"id": 10}, "quantity": 60, "unit_price": 25000},    # 2.5g
+                    {"id": 2, "item": {"id": 10}, "quantity": 100, "unit_price": 30000},   # 3g
+                    {"id": 3, "item": {"id": 11}, "quantity": 5, "unit_price": 990000}]
+        p = WoW({"items": [{"id": 10, "name": "Ore"}], "depth_units": 100}, FakeCtx({}))
+        out = p.commodity_quotes(auctions, gold_usd=0.0001)
+        self.assertEqual(len(out), 1)
+        ore = out[0]
+        self.assertEqual((ore.item_id, ore.currency), ("item:10", "GOLD"))
+        self.assertAlmostEqual(ore.buy, 2.5)
+        self.assertEqual(ore.volume, 160)
+        self.assertAlmostEqual(ore.extra["buy_n"], (60 * 2.5 + 40 * 3) / 100)
+        self.assertAlmostEqual(ore.usd(ore.buy), 0.00025)
+
+    def test_needs_keys(self):
+        with self.assertRaises(Exception):
+            WoW({}, FakeCtx({}))._auth()
 
 
 class TestPixelsCsv(unittest.TestCase):

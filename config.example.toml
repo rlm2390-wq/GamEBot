@@ -45,6 +45,8 @@ min_usd_per_hour = 1.0         # below this, a craft loop is "not worth it" howe
 skymavis = ""                  # free: https://developers.roninchain.com/console/applications
 coingecko = ""                 # optional free demo key raises rate limits
 immutable = ""                 # optional
+blizzard_client_id = ""        # free: https://develop.battle.net/access/clients (World of Warcraft)
+blizzard_client_secret = ""
 
 # ---------------- Games (plugins) ----------------
 # Weekend 1: Gods Unchained. Prices come from Immutable zkEVM's public orderbook.
@@ -83,6 +85,19 @@ manual_csv = "data/pixels_prices.csv"
 # sell = "highestBid"
 # volume = "listings"
 # currency = "COINS"
+
+# World of Warcraft (retail) via Blizzard's official API. Monitoring only: no bots, no gold selling.
+[plugins.wow]
+enabled = true
+region = "us"                  # us | eu | kr | tw
+top_volume = 25                # auto-track the 25 most-listed commodities (ore, herbs, cloth...)
+items = [
+  # { id = 123456, name = "Optional fixed watchlist item" },   # item ids are in Wowhead URLs
+]
+depth_units = 100              # also price buying this many units up the order book
+refresh_minutes = 55           # Blizzard refreshes the auction house about hourly
+token_usd = 20.0               # WoW Token shop price, used for the gold -> $ rate
+# Tip: WoW recipes should use fee_pct = 5 (auction house cut).
 
 [plugins.chain_fees]
 enabled = true

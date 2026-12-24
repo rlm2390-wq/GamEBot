@@ -50,3 +50,21 @@ def rpc(url: str, method: str, params: list) -> Any:
     if not isinstance(out, dict) or "error" in out:
         raise HttpError(f"RPC {method} error: {out.get('error') if isinstance(out, dict) else out}")
     return out["result"]
+
+
+def post_form(url: str, fields: dict, auth: tuple[str, str] | None = None, timeout: float = 20.0) -> Any:
+    """application/x-www-form-urlencoded POST (OAuth token endpoints), optional HTTP Basic auth."""
+    import base64
+    import urllib.parse
+    hdrs = {"Accept": "application/json", "User-Agent": USER_AGENT,
+            "Content-Type": "application/x-www-form-urlencoded"}
+    if auth:
+        hdrs["Authorization"] = "Basic " + base64.b64encode(f"{auth[0]}:{auth[1]}".encode()).decode()
+    req = urllib.request.Request(url, data=urllib.parse.urlencode(fields).encode(), headers=hdrs, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        raise HttpError(f"POST {url} -> HTTP {e.code}: {e.read()[:200].decode(errors='replace')}") from e
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise HttpError(f"POST {url} failed: {e}") from e
