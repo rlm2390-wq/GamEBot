@@ -31,7 +31,6 @@ def labels(cfg: dict) -> dict[str, str]:
 def run_once(cfg: dict, db: DB, ts: int | None = None) -> dict:
     ts = ts or int(time.time())
     ctx = Context(cfg)
-    ctx.db = db   # plugins may read their own history (e.g. WoW skips re-downloads)
     all_quotes: list[Quote] = []
     for name, pcfg in enabled_plugins(cfg):
         try:

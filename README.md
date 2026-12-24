@@ -10,7 +10,7 @@ GameOps never holds wallet keys, never signs transactions and never acts in a ga
 ```
 GameOps
 ├── core/           scheduler, database (SQLAlchemy), config, HTTP, demo data
-├── games/          gods_unchained · axie · pixels · wow · chain_fees   ← add the next game here
+├── games/          gods_unchained · axie · pixels · chain_fees   ← add game #4 here
 ├── notifications/  Discord webhook · Discord bot (!commands) · email
 ├── analytics/      alert engine · metrics (gains, MA, volatility) · ROI/arbitrage scanner · wallets
 └── dashboard/      stopgap local dashboard (FastAPI + React later)
@@ -44,7 +44,7 @@ or Windows Task Scheduler every 15 minutes.
 | Gods Unchained | `api.godsunchained.com/v0` | No | Card metadata only (protos, decks). No prices, so not used for prices |
 | Axie | Sky Mavis GraphQL `api-gateway.skymavis.com/graphql/axie-marketplace` (Axie floor, ERC-1155 item floors) | Yes, free Sky Mavis key | Query shapes from open-source axie-tools; not run live yet |
 | Pixels | No public item API found. Use `data/pixels_prices.csv` or map a JSON URL you find | — | PIXEL token price works |
-| World of Warcraft | Blizzard Battle.net Game Data API: region commodities auction house (hourly), WoW Token price (gold → $ via $20 token) | Yes, free client ID + secret | Built from Blizzard's documented endpoints; not run live yet |
+| World of Warcraft | Battle.net API: region commodities auction house (`/data/wow/auctions/commodities`, hourly) and WoW Token price; gold valued at $20 per token | Yes, free Battle.net client id + secret | Built 2026-12-24; not run live yet (no keys) |
 | Tokens | CoinGecko `simple/price` (pixels, axie-infinity, smooth-love-potion, gods-unchained, ronin, immutable-x) | Optional | Standard public API |
 | Fees, wallets | Public JSON-RPC: Ronin `api.roninchain.com/rpc`, Immutable `rpc.immutable.com` | No | Gas units per action are estimates |
 

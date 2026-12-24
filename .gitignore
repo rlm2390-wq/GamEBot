@@ -8,3 +8,4 @@ config.toml
 .env
 snapshot*.html
 *.log
+wow_cache.json

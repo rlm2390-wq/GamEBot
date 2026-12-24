@@ -1,7 +1,7 @@
 # GameOps config. Copy to config.toml and edit.
 # Secrets can live here OR in environment variables (env wins):
 #   GAMEOPS_DISCORD_WEBHOOK, GAMEOPS_DISCORD_BOT_TOKEN, GAMEOPS_SMTP_PASSWORD,
-#   SKYMAVIS_API_KEY, COINGECKO_API_KEY, IMMUTABLE_API_KEY
+#   SKYMAVIS_API_KEY, COINGECKO_API_KEY, IMMUTABLE_API_KEY, BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET
 # Never put a wallet private key or seed phrase anywhere. GameOps never needs one.
 
 [core]
@@ -86,18 +86,19 @@ manual_csv = "data/pixels_prices.csv"
 # volume = "listings"
 # currency = "COINS"
 
-# World of Warcraft (retail) via Blizzard's official API. Monitoring only: no bots, no gold selling.
+# World of Warcraft (retail). Official Battle.net API, needs keys.blizzard_client_id/secret.
+# Commodities (ore, herbs, cloth, reagents) are one market per region, so no realm is needed.
+# Prices are in gold; USD uses the WoW Token rate ($20 = one token). Read-only: never plays or posts.
 [plugins.wow]
 enabled = true
 region = "us"                  # us | eu | kr | tw
-top_volume = 25                # auto-track the 25 most-listed commodities (ore, herbs, cloth...)
+top_commodities = 25           # also track the N commodities with the most gold listed (0 = off)
 items = [
-  # { id = 123456, name = "Optional fixed watchlist item" },   # item ids are in Wowhead URLs
+  # { id = 123456, name = "..." },   # real id: the number in wowhead.com/item=<id>
 ]
-depth_units = 100              # also price buying this many units up the order book
-refresh_minutes = 55           # Blizzard refreshes the auction house about hourly
-token_usd = 20.0               # WoW Token shop price, used for the gold -> $ rate
-# Tip: WoW recipes should use fee_pct = 5 (auction house cut).
+depth_pct = 5                  # price = avg of the cheapest 5% of listed quantity (floor kept as extra)
+commodities_every_minutes = 55 # Blizzard refreshes the feed about hourly
+# token_usd = 20.0             # set for non-US regions
 
 [plugins.chain_fees]
 enabled = true

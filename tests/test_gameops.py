@@ -10,7 +10,6 @@ from gameops.core.db import DB
 from gameops.core.models import Quote
 from gameops.games.gods_unchained import GodsUnchained
 from gameops.games.pixels import Pixels
-from gameops.games.wow import WoW
 from gameops.notifications import discord_bot
 
 DAY = 86400
@@ -148,26 +147,6 @@ class TestLockstep(Base):
         self.assertTrue(all(x.severity == "info" for x in out if x.kind == "lockstep"))
 
 
-class TestWoW(unittest.TestCase):
-    def test_commodity_book(self):
-        auctions = [{"id": 1, "item": {"id": 10}, "quantity": 60, "unit_price": 25000},    # 2.5g
-                    {"id": 2, "item": {"id": 10}, "quantity": 100, "unit_price": 30000},   # 3g
-                    {"id": 3, "item": {"id": 11}, "quantity": 5, "unit_price": 990000}]
-        p = WoW({"items": [{"id": 10, "name": "Ore"}], "depth_units": 100}, FakeCtx({}))
-        out = p.commodity_quotes(auctions, gold_usd=0.0001)
-        self.assertEqual(len(out), 1)
-        ore = out[0]
-        self.assertEqual((ore.item_id, ore.currency), ("item:10", "GOLD"))
-        self.assertAlmostEqual(ore.buy, 2.5)
-        self.assertEqual(ore.volume, 160)
-        self.assertAlmostEqual(ore.extra["buy_n"], (60 * 2.5 + 40 * 3) / 100)
-        self.assertAlmostEqual(ore.usd(ore.buy), 0.00025)
-
-    def test_needs_keys(self):
-        with self.assertRaises(Exception):
-            WoW({}, FakeCtx({}))._auth()
-
-
 class TestPixelsCsv(unittest.TestCase):
     def test_manual_csv(self):
         with tempfile.TemporaryDirectory() as d:
@@ -177,6 +156,25 @@ class TestPixelsCsv(unittest.TestCase):
         self.assertEqual(out[0].item_id, "popberry")
         self.assertEqual(out[0].currency, "COINS")
         self.assertAlmostEqual(out[0].usd(80), 80 * 1.10 / 5_000_000)
+
+
+class TestWoW(unittest.TestCase):
+    def test_summarize_commodities(self):
+        from gameops.games.wow import summarize_commodities
+        auctions = [{"item": {"id": 1}, "quantity": 1, "unit_price": 10_000},       # 1g, a lone cheap unit
+                    {"item": {"id": 1}, "quantity": 99, "unit_price": 50_000},      # 5g
+                    {"item": {"id": 2}, "quantity": 5, "unit_price": 1_000_000},
+                    {"item": {"id": 2}, "unit_price": 0}]                           # junk row ignored
+        s = summarize_commodities(auctions, depth_pct=10)
+        self.assertAlmostEqual(s[1]["floor"], 1.0)
+        self.assertAlmostEqual(s[1]["depth"], (1 * 1 + 9 * 5) / 10)   # cheapest 10 of 100 units
+        self.assertEqual(s[1]["quantity"], 100)
+        self.assertEqual(s[2]["listings"], 1)
+        self.assertAlmostEqual(s[2]["depth"], 100.0)
+
+    def test_no_keys_skips(self):
+        from gameops.games.wow import WoW
+        self.assertEqual(WoW({}, FakeCtx({})).collect(), [])
 
 
 class TestBot(Base):
