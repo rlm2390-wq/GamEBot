@@ -1,7 +1,7 @@
 # GameOps config. Copy to config.toml and edit.
 # Secrets can live here OR in environment variables (env wins):
 #   GAMEOPS_DISCORD_WEBHOOK, GAMEOPS_DISCORD_BOT_TOKEN, GAMEOPS_SMTP_PASSWORD,
-#   SKYMAVIS_API_KEY, COINGECKO_API_KEY, IMMUTABLE_API_KEY
+#   SKYMAVIS_API_KEY, COINGECKO_API_KEY, IMMUTABLE_API_KEY, BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET
 # Never put a wallet private key or seed phrase anywhere. GameOps never needs one.
 
 [core]
@@ -45,6 +45,8 @@ min_usd_per_hour = 1.0         # below this, a craft loop is "not worth it" howe
 skymavis = ""                  # free: https://developers.roninchain.com/console/applications
 coingecko = ""                 # optional free demo key raises rate limits
 immutable = ""                 # optional
+blizzard_client_id = ""        # free: https://develop.battle.net/access/clients (World of Warcraft)
+blizzard_client_secret = ""
 
 # ---------------- Games (plugins) ----------------
 # Weekend 1: Gods Unchained. Prices come from Immutable zkEVM's public orderbook.
@@ -83,6 +85,20 @@ manual_csv = "data/pixels_prices.csv"
 # sell = "highestBid"
 # volume = "listings"
 # currency = "COINS"
+
+# World of Warcraft (retail). Official Battle.net API, needs keys.blizzard_client_id/secret.
+# Commodities (ore, herbs, cloth, reagents) are one market per region, so no realm is needed.
+# Prices are in gold; USD uses the WoW Token rate ($20 = one token). Read-only: never plays or posts.
+[plugins.wow]
+enabled = true
+region = "us"                  # us | eu | kr | tw
+top_commodities = 25           # also track the N commodities with the most gold listed (0 = off)
+items = [
+  # { id = 123456, name = "..." },   # real id: the number in wowhead.com/item=<id>
+]
+depth_pct = 5                  # price = avg of the cheapest 5% of listed quantity (floor kept as extra)
+commodities_every_minutes = 55 # Blizzard refreshes the feed about hourly
+# token_usd = 20.0             # set for non-US regions
 
 [plugins.chain_fees]
 enabled = true

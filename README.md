@@ -44,6 +44,7 @@ or Windows Task Scheduler every 15 minutes.
 | Gods Unchained | `api.godsunchained.com/v0` | No | Card metadata only (protos, decks). No prices, so not used for prices |
 | Axie | Sky Mavis GraphQL `api-gateway.skymavis.com/graphql/axie-marketplace` (Axie floor, ERC-1155 item floors) | Yes, free Sky Mavis key | Query shapes from open-source axie-tools; not run live yet |
 | Pixels | No public item API found. Use `data/pixels_prices.csv` or map a JSON URL you find | — | PIXEL token price works |
+| World of Warcraft | Battle.net API: region commodities auction house (`/data/wow/auctions/commodities`, hourly) and WoW Token price; gold valued at $20 per token | Yes, free Battle.net client id + secret | Built 2026-12-24; not run live yet (no keys) |
 | Tokens | CoinGecko `simple/price` (pixels, axie-infinity, smooth-love-potion, gods-unchained, ronin, immutable-x) | Optional | Standard public API |
 | Fees, wallets | Public JSON-RPC: Ronin `api.roninchain.com/rpc`, Immutable `rpc.immutable.com` | No | Gas units per action are estimates |
 
