@@ -107,4 +107,25 @@ def detect_changes(db: DB, quotes: list[Quote], cfg: dict, ts: int) -> list[Aler
             zt = f" ({z:+.1f}σ vs normal)" if z is not None else ""
             fire("jump", "warning", f"{q.name} {'▲' if jump > 0 else '▼'} {jump:+.1f}% since last check",
                  f"{_money(prev, cur)} → {_money(now_p, cur)}{zt}", jump)
-    return out
+    return _merge_lockstep(out)
+
+
+def _merge_lockstep(alerts: list[Alert]) -> list[Alert]:
+    """Different items in one game moving by the SAME % in the same poll is almost always a
+    currency/feed glitch, not trading. Collapse those into one low-severity data-check alert."""
+    groups: dict[tuple, list[Alert]] = {}
+    for x in alerts:
+        if x.kind in ("jump", "up_pct", "down_pct") and x.value is not None:
+            groups.setdefault((x.market, x.kind, round(x.value)), []).append(x)
+    drop = set()
+    merged = []
+    for (market, kind, pct), xs in groups.items():
+        if len(xs) < 2:
+            continue
+        drop.update(id(x) for x in xs)
+        names = ", ".join(x.title.split(" ▲")[0].split(" ▼")[0].split(" +")[0].split(" -")[0] for x in xs[:4])
+        merged.append(Alert("lockstep", "info", market, f"lockstep:{kind}",
+                            f"{len(xs)} items moved {pct:+d}% together: likely a price-feed glitch",
+                            f"{names}{'…' if len(xs) > 4 else ''}. Identical moves at the same moment usually mean "
+                            f"a currency conversion changed, not real trades. Check before acting.", float(pct)))
+    return [x for x in alerts if id(x) not in drop] + merged

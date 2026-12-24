@@ -118,9 +118,21 @@ class GodsUnchained(Plugin):
             usd = float(conv["USD"]) if conv.get("USD") is not None else None
         except (TypeError, ValueError):
             usd = None
-        if usd is None and amt is not None and SYMBOL_TO_CG.get(sym):
+        # Cross-check the API's USD figure against CoinGecko. If they disagree by more than
+        # max_conversion_gap_pct, trust CoinGecko: a bad exchange rate on one side once made
+        # every ETH-priced card "drop 38%" and then "jump 57%" together (Dec 22-23, 2026).
+        own = None
+        if amt is not None and SYMBOL_TO_CG.get(sym):
             rate = self.ctx.usd(SYMBOL_TO_CG[sym])
-            usd = amt * rate if rate else None
+            own = amt * rate if rate else None
+        if usd is None:
+            usd = own
+        elif own:
+            gap = abs(usd - own) / own * 100
+            if gap > float(self.cfg.get("max_conversion_gap_pct", 15)):
+                self.log.warning("USD conversion mismatch for %s %s: api $%.2f vs coingecko $%.2f; using coingecko",
+                                 amt, sym, usd, own)
+                usd = own
         if usd is not None and not fee_inclusive:
             try:
                 usd *= int(pd["amount"]) / int(pd.get("fee_inclusive_amount") or pd["amount"])

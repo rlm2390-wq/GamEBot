@@ -23,7 +23,7 @@ class FakeCtx:
         return ""
 
     def usd(self, cg):
-        return {"immutable-x": 0.5}.get(cg)
+        return {"immutable-x": 0.0755, "gods-unchained": 0.016, "ethereum": 3000.0}.get(cg)
 
     def token_prices(self, ids):
         return {i: {"usd": 1.0} for i in ids}
@@ -127,6 +127,24 @@ class TestGodsUnchained(unittest.TestCase):
         self.assertAlmostEqual(out.sell, 3.79 * 219.78021978 / 237.3626373624, places=4)
         self.assertAlmostEqual(out.extra["floor_native"], 192.42825688, places=4)
         self.assertEqual(out.volume, 3875)
+
+
+    def test_bad_api_conversion_falls_back_to_coingecko(self):
+        pd = {"token": {"type": "ERC20", "symbol": "ETH", "decimals": 18},
+              "amount": "100000000000000000", "fee_inclusive_amount": "100000000000000000",
+              "converted_prices": {"USD": "186.0"}}    # 0.1 ETH at a broken rate (true: $300)
+        self.assertAlmostEqual(GodsUnchained({}, FakeCtx({}))._usd(pd, fee_inclusive=True), 300.0)
+
+
+class TestLockstep(Base):
+    def test_identical_moves_collapse_to_one_info_alert(self):
+        for item in ("a", "b"):
+            self.seed([100] * 30, item=item, name=item.upper())
+        ts = self.t0 + 30 * 3600
+        out = alert_engine.detect_changes(self.db, [q(62, item="a", name="A"), q(62, item="b", name="B")], self.cfg, ts)
+        self.assertNotIn("jump", {x.kind for x in out})
+        self.assertIn("lockstep", {x.kind for x in out})
+        self.assertTrue(all(x.severity == "info" for x in out if x.kind == "lockstep"))
 
 
 class TestPixelsCsv(unittest.TestCase):
